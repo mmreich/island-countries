@@ -5,13 +5,15 @@ A browser quiz for learning island countries and territories by outline and by l
 - `index.html`: the quiz page (Outline, Location and Study sheet modes)
 - `maps.json`: location charts, one per island (Natural Earth data)
 - `img/`: one outline PNG per island
+- `data.js`: `maps.json` and `img/` bundled for the page (generated, see below)
 
 ## Run it locally
 
-`fetch()` needs a web server, so open it through one:
+Open `index.html` in a browser; no server needed. The page reads its outlines and
+charts from `data.js`, because browsers block `fetch()` and CSS mask images on `file://` pages.
+After changing `maps.json` or anything in `img/`, rebuild it:
 
-    python3 -m http.server 8000
-    # then visit http://localhost:8000
+    python3 scripts/bundle.py
 
 ## Sources
 
