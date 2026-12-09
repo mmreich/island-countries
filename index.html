@@ -84,6 +84,30 @@ button.b.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hid{display:none!important}
 .lab{font:500 12px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--sea);stroke-width:3px}
 .note{font-size:13px;color:var(--mute);margin-top:20px}
+/* Phone: keep the picture and the answer box on the first screen */
+@media(max-width:760px){
+.wrap{padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+header{gap:8px;margin-bottom:10px}
+h1{font-size:22px;flex-basis:100%}
+.tabs{flex:1 1 100%}
+.tabs a{flex:1;justify-content:center;padding:6px 4px;min-height:38px;font-size:15px;white-space:nowrap}
+.filters{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 calc(-1*max(12px,env(safe-area-inset-left))) 10px;padding:0 max(12px,env(safe-area-inset-left));scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:none;white-space:nowrap;padding:6px 12px;min-height:36px;font-size:13px}
+.togs{flex:none;flex-wrap:nowrap;gap:12px;margin-left:4px}
+label.tog{white-space:nowrap;font-size:13px;min-height:36px}
+.game{gap:10px}
+.card{border-radius:14px}
+.side{padding:14px;gap:10px;border-radius:14px}
+.side h2{font-size:17px}
+.row .b{flex:1}
+.fb{min-height:0}
+.fb b{font-size:19px}
+.stats{gap:14px;font-size:12px;padding-top:8px}
+.stats strong{font-size:18px}
+.note{font-size:12px;margin-top:14px}
+}
+@media(max-width:360px){.tabs a{font-size:14px}}
 </style>
 </head>
 <body>
@@ -139,10 +163,11 @@ let MAPS=window.MAPS_DATA||null, mode='outline', deck=[], cur=null, answered=fal
 const regions=[...new Set(P.map(p=>p.region))];
 function pool(){return P.filter(p=>(opts.terr||!p.owner)&&(!opts.regions.length||opts.regions.includes(p.region)))}
 function renderFilters(){
-  const f=$('filters');
+  const f=$('filters'),x=f.scrollLeft;
   f.innerHTML=`<button class="chip" data-r="" aria-pressed="${!opts.regions.length}">All regions</button>`+regions.map(r=>`<button class="chip" data-r="${esc(r)}" aria-pressed="${opts.regions.includes(r)}">${esc(r)} <small>${P.filter(p=>p.region===r&&(opts.terr||!p.owner)).length}</small></button>`).join('')+
   `<div class="togs"><label class="tog"><input type="checkbox" id="optTerr" ${opts.terr?'checked':''}> Territories</label>`+
   `<label class="tog"><input type="checkbox" id="optLab" ${opts.labels?'checked':''}> Neighbour names on charts</label></div>`;
+  f.scrollLeft=x;
 }
 $('filters').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const r=b.dataset.r;
   if(!r)opts.regions=[];else opts.regions=opts.regions.includes(r)?opts.regions.filter(x=>x!==r):[...opts.regions,r];
