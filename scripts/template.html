@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Island Countries Quiz</title>
+<meta name="claude:search" content="A flashcard quiz for learning the world's island countries and territories. Mode one shows an island's silhouette and you type its name with autocomplete; mode two shows a sea chart with the island highlighted among its neighbours. Includes a study sheet of every outline, region filters and a running score, styled like a nautical chart.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE everyday learning: calm, focused, one card at a time
+   IDEA a navigator's sea chart flashcard: deep water, sand-coloured land, a coral marker
+   PICTURE the island itself, large: the silhouette from Michael's sheets, or a chart of its neighbourhood
+   COLOUR ocean blue dominant, sand for land, coral accent for the target and for errors, sea green for right answers
+   TYPE Archivo 800 display + Inter text
+   LAYOUT laptop: card picture left (wide), answer panel right; phone: title, picture, input stacked */
+:root{color-scheme:light dark;
+--bg:light-dark(#e6f3f8,#071d2b);--sea:light-dark(#cfe8f2,#0d3044);--panel:light-dark(#ffffff,#0f2a3b);
+--ink:light-dark(#0a2636,#e7f1f5);--mute:light-dark(#4d6a79,#93adbb);--line:light-dark(#b6d3df,#22465a);
+--land:light-dark(#efe4c6,#3a4a4f);--landedge:light-dark(#b9aa82,#5b6d72);--coral:#ff5a46;--good:light-dark(#0f8a5f,#3fd39a);
+--shape:light-dark(#0e3a52,#e9dcb8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:end;gap:12px 24px;margin-bottom:16px}
+h1{font:800 clamp(28px,4vw,42px)/1.05 Archivo,system-ui,sans-serif;letter-spacing:-.02em;margin:0;flex:1 1 280px;text-wrap:balance}
+.tabs{display:flex;gap:4px;background:var(--sea);padding:4px;border-radius:12px}
+.tabs a{padding:10px 16px;border-radius:9px;color:var(--ink);text-decoration:none;font-weight:600;min-height:44px;display:flex;align-items:center}
+.tabs a[aria-current=page]{background:var(--panel);box-shadow:0 1px 3px #0002}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;align-items:center}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:8px 14px;font:500 14px Inter,sans-serif;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,button:focus-visible,input:focus-visible,.tabs a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+label.tog{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute);margin-left:auto}
+.game{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.game{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--sea);border-radius:18px;position:relative;overflow:hidden;aspect-ratio:16/10;display:grid;place-items:center}
+.card img.outline{max-width:82%;max-height:82%;width:auto;height:auto;filter:drop-shadow(0 6px 0 color-mix(in srgb,var(--ink) 12%,transparent))}
+.mask{background:var(--shape);-webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;width:82%;height:82%}
+.card svg{position:absolute;inset:0;width:100%;height:100%}
+.inset{position:absolute;right:10px;bottom:10px;width:min(30%,220px);aspect-ratio:2/1;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.inset svg{position:static;width:100%;height:100%}
+.counter{position:absolute;left:14px;top:12px;font-size:13px;color:var(--mute);font-weight:600}
+.side{background:var(--panel);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+.side h2{font:700 20px/1.2 Archivo,sans-serif;margin:0}
+.ac{position:relative}
+#guess{width:100%;font:16px Inter,sans-serif;padding:13px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+#sugg{position:absolute;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0003;z-index:5;max-height:260px;overflow:auto}
+#sugg li{padding:9px 10px;border-radius:7px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+#sugg li small{color:var(--mute)}
+#sugg li[aria-selected=true]{background:var(--sea)}
+#sugg:empty{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button.b{font:600 15px Inter,sans-serif;padding:11px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+button.b.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fb{min-height:52px;font-size:15px}
+.fb b{font:700 22px/1.2 Archivo,sans-serif;display:block}
+.fb .ok{color:var(--good)}.fb .no{color:var(--coral)}
+.fb .own{color:var(--mute);font-size:14px}
+.mini{display:none;grid-template-columns:1fr 1fr;gap:8px}
+.mini.on{display:grid}
+.mini>div{background:var(--sea);border-radius:10px;aspect-ratio:16/10;position:relative;overflow:hidden;display:grid;place-items:center}
+.mini svg{position:absolute;inset:0;width:100%;height:100%}
+.mini .mask{width:80%;height:80%}
+.stats{display:flex;gap:18px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin-top:auto;flex-wrap:wrap}
+.stats strong{display:block;font:700 22px Archivo,sans-serif;color:var(--ink)}
+.done{text-align:center;padding:24px}
+.study{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.study button{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;color:var(--ink);cursor:pointer;text-align:left;font:500 14px Inter,sans-serif;display:flex;flex-direction:column;gap:6px}
+.study .mask{width:100%;height:auto;aspect-ratio:4/3}
+.study small{color:var(--mute);font-size:13px}
+.study .w{color:var(--coral)}
+.hid{display:none!important}
+.lab{font:500 12px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--sea);stroke-width:3px}
+.note{font-size:13px;color:var(--mute);margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Island countries, by shape and place</h1>
+  <nav class="tabs" aria-label="Mode">
+    <a href="#outline" id="t-outline">Outline</a>
+    <a href="#location" id="t-location">Location</a>
+    <a href="#study" id="t-study">Study sheet</a>
+  </nav>
+</header>
+<div class="filters" id="filters"></div>
+<section id="quiz" class="game">
+  <div class="card" id="card"><span class="counter" id="counter"></span></div>
+  <div class="side">
+    <h2 id="prompt">Which island is this?</h2>
+    <form class="ac" id="form" autocomplete="off">
+      <input id="guess" type="text" placeholder="Start typing a name" aria-label="Your guess" aria-autocomplete="list" aria-controls="sugg" spellcheck="false">
+      <ul id="sugg" role="listbox"></ul>
+    </form>
+    <div class="row">
+      <button class="b pri" id="btnGo" type="button">Check</button>
+      <button class="b" id="btnReveal" type="button">Show me</button>
+      <button class="b hid" id="btnNext" type="button">Next</button>
+    </div>
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="mini" id="mini"></div>
+    <div class="stats"><div><strong id="sRight">0</strong>right first try</div><div><strong id="sLeft">0</strong>left this round</div><div><strong id="sMiss">0</strong>to review</div></div>
+  </div>
+</section>
+<section id="studyView" class="hid"><div class="study" id="study"></div></section>
+<p class="note">Outlines are cut from a set of silhouette sheets. Location charts are drawn from Natural Earth public map data. Missed islands come back a few cards later.</p>
+</div>
+<script>
+/*PLACES*/
+{
+const REG={"Caribbean":"Caribbean","Pacific":"Pacific","Africa & Indian Ocean":"Indian Ocean & Africa","Asia":"Asia","Atlantic":"Atlantic & Europe","Europe & Mediterranean":"Atlantic & Europe"};
+const ALIAS={"East Timor":["Timor-Leste"],"Cape Verde":["Cabo Verde"],"Micronesia":["Federated States of Micronesia","FSM"],"United Kingdom":["UK","Great Britain","Britain"],"Bahamas":["The Bahamas"],"US Virgin Islands":["United States Virgin Islands","USVI"],"British Virgin Islands":["BVI"],"Saint Barthélemy":["St Barts"],"South Georgia":["South Georgia and the South Sandwich Islands"],"Faroe Islands":["Faroes"],"Saint Martin":["Sint Maarten"],"Falkland Islands":["Falklands","Malvinas"],"Canary Islands":["Canaries"],"Dominican Republic":["DR"]};
+const P=PLACES.map(([name,id,region,owner])=>({name,id,region:REG[region],owner,keys:[name,...(ALIAS[name]||[])]}));
+const byName=Object.fromEntries(P.map(p=>[p.name,p]));
+const norm=s=>s.normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,' and ').replace(/\bst\.?\s/g,'saint ').replace(/[^a-z0-9]+/g,' ').trim();
+P.forEach(p=>p.nk=p.keys.map(norm));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let opts=store.get('iq-opts',{regions:[],terr:true,labels:true});
+let hist=store.get('iq-hist',{});
+let MAPS=null, mode='outline', deck=[], cur=null, answered=false, firstTry=true, right=0, sel=-1, shown=[];
+const regions=[...new Set(P.map(p=>p.region))];
+function pool(){return P.filter(p=>(opts.terr||!p.owner)&&(!opts.regions.length||opts.regions.includes(p.region)))}
+function renderFilters(){
+  const f=$('filters');
+  f.innerHTML=`<button class="chip" data-r="" aria-pressed="${!opts.regions.length}">All regions</button>`+regions.map(r=>`<button class="chip" data-r="${esc(r)}" aria-pressed="${opts.regions.includes(r)}">${esc(r)} <small>${P.filter(p=>p.region===r&&(opts.terr||!p.owner)).length}</small></button>`).join('')+
+  `<label class="tog"><input type="checkbox" id="optTerr" ${opts.terr?'checked':''}> Territories and Australia</label>`+
+  `<label class="tog" style="margin-left:0"><input type="checkbox" id="optLab" ${opts.labels?'checked':''}> Neighbour names on charts</label>`;
+}
+$('filters').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const r=b.dataset.r;
+  if(!r)opts.regions=[];else opts.regions=opts.regions.includes(r)?opts.regions.filter(x=>x!==r):[...opts.regions,r];
+  save();renderFilters();newRound();});
+$('filters').addEventListener('change',e=>{if(e.target.id==='optTerr')opts.terr=e.target.checked;if(e.target.id==='optLab')opts.labels=e.target.checked;save();renderFilters();if(e.target.id==='optTerr')newRound();else if(mode==='location')show();});
+function save(){store.set('iq-opts',opts);store.set('iq-hist',hist)}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newRound(){deck=shuffle(pool().slice());right=0;next();if(mode==='study')renderStudy()}
+function outlineHTML(p){return `<div class="mask" role="img" aria-label="Island outline" style="-webkit-mask-image:url(img/${p.id}.png);mask-image:url(img/${p.id}.png)"></div>`}
+function mapSVG(p,withLabels,withInset){
+  const m=MAPS&&MAPS[p.name];
+  if(!m)return `<p style="color:var(--mute)">Loading chart…</p>`;
+  const lab=withLabels?m.labels.map(([x,y,n,fs])=>`<text class="lab" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle" style="font-size:${fs}px">${esc(n)}</text>`).join(''):'';
+  const mk=(m.marker||[]).map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="var(--coral)" stroke-width="2.5"/>`).join('');
+  let inset='';
+  if(withInset){const [a,b,c,d]=m.rect;let x0=((a+180)%360+360)%360,x1=x0+(c-a);
+    const rect=`<rect x="${x0}" y="${90-d}" width="${Math.max(c-a,3)}" height="${Math.max(d-b,3)}" fill="none" stroke="var(--coral)" stroke-width="2.5"/>`+(x1>360?`<rect x="${x0-360}" y="${90-d}" width="${c-a}" height="${d-b}" fill="none" stroke="var(--coral)" stroke-width="2.5"/>`:'');
+    inset=`<div class="inset"><svg viewBox="0 0 360 180" preserveAspectRatio="xMidYMid meet"><rect width="360" height="180" fill="var(--sea)"/><path d="${WORLD}" fill="var(--land)"/>${rect}</svg></div>`}
+  return `<svg viewBox="0 0 800 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Chart of the island's surroundings"><rect width="800" height="500" fill="var(--sea)"/><path d="${m.land}" fill="var(--land)" stroke="var(--landedge)" stroke-width=".6" stroke-linejoin="round"/><path d="${m.target}" fill="var(--coral)" stroke="var(--coral)" stroke-width=".8"/>${mk}${lab}</svg>${inset}`;
+}
+function show(){
+  const c=$('card');
+  if(!cur){c.innerHTML=`<div class="done"><h2>Round complete</h2><p>${right} of ${shown.length} right on the first try.</p><button class="b pri" id="again">Start a new round</button></div>`;$('again').onclick=newRound;return}
+  const n=pool().length;
+  c.innerHTML=`<span class="counter">${n-deck.length} of ${n}</span>`+(mode==='outline'?outlineHTML(cur):mapSVG(cur,opts.labels,true));
+  $('prompt').textContent=mode==='outline'?'Which island is this outline?':'Which island is highlighted?';
+}
+function next(){
+  cur=deck.shift()||null;answered=false;firstTry=true;
+  if(cur&&!shown.includes(cur))shown.push(cur);
+  $('guess').value='';$('guess').disabled=!cur;$('sugg').innerHTML='';$('fb').innerHTML='';$('mini').className='mini';$('mini').innerHTML='';
+  $('btnNext').classList.add('hid');$('btnGo').classList.remove('hid');$('btnReveal').classList.remove('hid');
+  show();updStats();if(cur&&matchMedia('(hover:hover)').matches)$('guess').focus();
+}
+function updStats(){$('sRight').textContent=right;$('sLeft').textContent=deck.length+(cur&&!answered?1:0);$('sMiss').textContent=Object.values(hist).filter(h=>h.w>h.r).length}
+function finish(ok,guessName){
+  answered=true;const h=hist[cur.name]||(hist[cur.name]={r:0,w:0});
+  if(ok){h.r++;if(firstTry)right++}else{h.w++;deck.splice(Math.min(3,deck.length),0,cur)}
+  save();
+  const own=cur.owner?`<span class="own">Territory of ${esc(cur.owner)}</span>`:`<span class="own">${cur.name==='Australia'?'Island continent':'Sovereign country'} · ${esc(cur.region)}</span>`;
+  $('fb').innerHTML=ok?`<span class="ok"><b>${esc(cur.name)}</b>Right${firstTry?'':' on a second try'}.</span> ${own}`:`<span class="no"><b>${esc(cur.name)}</b>${guessName?'Not '+esc(guessName)+'. ':''}It will come back soon.</span> ${own}`;
+  $('mini').innerHTML=mode==='outline'?`<div>${mapSVG(cur,true,false)}</div><div>${outlineHTML(cur).replace('class="mask"','class="mask" style="opacity:.0"')}</div>`:`<div>${outlineHTML(cur)}</div><div>${mapSVG(cur,true,false)}</div>`;
+  if(mode==='outline')$('mini').innerHTML=`<div style="grid-column:1/-1">${mapSVG(cur,true,true)}</div>`;
+  $('mini').className='mini on';
+  if(mode==='location')$('card').innerHTML=`<span class="counter"></span>`+mapSVG(cur,true,true);
+  $('btnNext').classList.remove('hid');$('btnGo').classList.add('hid');$('btnReveal').classList.add('hid');
+  $('sugg').innerHTML='';updStats();$('btnNext').focus();
+}
+function matches(q){
+  const n=norm(q);if(!n)return[];
+  const res=[];
+  for(const p of P){let best=99;p.nk.forEach(k=>{if(k.startsWith(n))best=Math.min(best,0);else if(k.split(' ').some(w=>w.startsWith(n)))best=Math.min(best,1);else if(k.includes(n))best=Math.min(best,2)});if(best<99)res.push([best,p])}
+  return res.sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name)).slice(0,8).map(r=>r[1]);
+}
+function renderSugg(){
+  const list=matches($('guess').value);sel=list.length?0:-1;
+  $('sugg').innerHTML=list.map((p,i)=>`<li role="option" data-n="${esc(p.name)}" aria-selected="${i===sel}">${esc(p.name)}${p.owner?`<small>${esc(p.owner)}</small>`:''}</li>`).join('');
+}
+function moveSel(d){const li=[...$('sugg').children];if(!li.length)return;sel=(sel+d+li.length)%li.length;li.forEach((x,i)=>x.setAttribute('aria-selected',i===sel));li[sel].scrollIntoView({block:'nearest'})}
+function check(name){
+  if(!cur||answered)return;
+  let p=byName[name];
+  if(!p){const n=norm($('guess').value);p=P.find(x=>x.nk.includes(n))||(()=>{const li=$('sugg').children[sel];return li?byName[li.dataset.n]:null})()}
+  if(!p){$('fb').innerHTML='<span class="no">Pick a name from the list.</span>';return}
+  $('guess').value=p.name;$('sugg').innerHTML='';
+  if(p===cur)finish(true);
+  else if(firstTry){firstTry=false;$('fb').innerHTML=`<span class="no"><b>Not ${esc(p.name)}</b>Try once more, or press Show me.</span>`;$('guess').select()}
+  else finish(false,p.name);
+}
+$('guess').addEventListener('input',renderSugg);
+$('guess').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'){e.preventDefault();moveSel(1)}else if(e.key==='ArrowUp'){e.preventDefault();moveSel(-1)}
+  else if(e.key==='Escape'){$('sugg').innerHTML=''}
+  else if(e.key==='Tab'&&$('sugg').children[sel]){e.preventDefault();$('guess').value=$('sugg').children[sel].dataset.n;$('sugg').innerHTML=''}
+});
+$('form').addEventListener('submit',e=>{e.preventDefault();const li=$('sugg').children[sel];check(li?li.dataset.n:null)});
+$('sugg').addEventListener('mousedown',e=>{const li=e.target.closest('li');if(li){e.preventDefault();check(li.dataset.n)}});
+$('btnGo').onclick=()=>{const li=$('sugg').children[sel];check(li?li.dataset.n:null)};
+$('btnReveal').onclick=()=>{if(cur&&!answered)finish(false)};
+$('btnNext').onclick=next;
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&answered&&document.activeElement!==$('guess')&&e.target.tagName!=='BUTTON'){e.preventDefault();next()}});
+function renderStudy(){
+  $('study').innerHTML=pool().slice().sort((a,b)=>a.region.localeCompare(b.region)||a.name.localeCompare(b.name)).map(p=>{const h=hist[p.name];
+    return `<button data-n="${esc(p.name)}">${outlineHTML(p)}<span>${esc(p.name)}</span><small>${p.owner?esc(p.owner)+' · ':''}${esc(p.region)}${h?` · <span class="${h.w>h.r?'w':''}">${h.r} right, ${h.w} missed</span>`:''}</small></button>`}).join('');
+}
+$('study').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=byName[b.dataset.n];
+  b.innerHTML=b.dataset.flip?outlineHTML(p)+`<span>${esc(p.name)}</span>`:`<div style="position:relative;aspect-ratio:16/10;background:var(--sea);border-radius:8px;overflow:hidden">${mapSVG(p,true,false)}</div><span>${esc(p.name)}</span>`;
+  b.dataset.flip=b.dataset.flip?'':'1'});
+function route(){
+  const h=location.hash.slice(1);mode=['outline','location','study'].includes(h)?h:'outline';
+  ['outline','location','study'].forEach(m=>$('t-'+m).toggleAttribute('aria-current',m===mode)||$('t-'+m).setAttribute('aria-current',m===mode?'page':'false'));
+  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.id==='t-'+mode?'page':'false'));
+  $('quiz').classList.toggle('hid',mode==='study');$('studyView').classList.toggle('hid',mode!=='study');
+  if(mode==='study')renderStudy();else if(cur&&!answered)show();else if(cur)finish.call(null,true)&&0,show();
+}
+window.addEventListener('hashchange',()=>{route();if(mode!=='study'&&answered)next()});
+renderFilters();route();newRound();
+fetch('maps.json').then(r=>r.json()).then(j=>{MAPS=j;if(mode==='location'&&cur)show()}).catch(()=>{});
+}
+</script>
+</body>
+</html>
